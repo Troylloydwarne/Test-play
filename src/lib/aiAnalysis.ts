@@ -1,4 +1,4 @@
-import { OpportunityInput, AnalysisResult, ScoringBreakdown } from '@/types/opportunity';
+import { OpportunityInput, AnalysisResult, ScoringBreakdown, ContextInsights } from '@/types/opportunity';
 
 // Scoring weights for different factors
 const SCORING_WEIGHTS = {
@@ -8,6 +8,129 @@ const SCORING_WEIGHTS = {
   growthPotential: 0.20,
   strategyAlignment: 0.20,
 };
+
+// Context analysis keywords and their implications
+const CONTEXT_SIGNALS = {
+  urgency: {
+    high: ['urgent', 'asap', 'immediately', 'deadline', 'time-sensitive', 'critical timeline', 'must close', 'end of quarter', 'eoq', 'eoy', 'end of year'],
+    low: ['no rush', 'exploring', 'early stages', 'next year', 'future', 'eventually', 'when ready'],
+  },
+  budget: {
+    positive: ['budget approved', 'funded', 'allocated budget', 'money set aside', 'signed off', 'budget confirmed'],
+    negative: ['no budget', 'budget constraints', 'cost concerns', 'price sensitive', 'limited funds', 'tight budget', 'unfunded'],
+  },
+  executive: {
+    strong: ['ceo', 'cfo', 'cto', 'cio', 'vp', 'executive sponsor', 'c-level', 'board', 'leadership', 'senior management', 'decision maker'],
+    weak: ['no sponsor', 'bottom-up', 'grassroots', 'individual contributor', 'no executive'],
+  },
+  competition: {
+    active: ['competing', 'evaluation', 'bake-off', 'poc', 'proof of concept', 'shortlist', 'rfp', 'comparing', 'versus', 'vs'],
+    none: ['sole source', 'preferred vendor', 'no competition', 'only option', 'exclusive'],
+  },
+  risk: {
+    high: ['concern', 'worried', 'risk', 'issue', 'problem', 'challenge', 'blocker', 'obstacle', 'hesitant', 'skeptical'],
+    low: ['confident', 'excited', 'eager', 'enthusiastic', 'committed', 'aligned'],
+  },
+  relationship: {
+    strong: ['long-term', 'trusted', 'existing relationship', 'partner', 'advocate', 'champion', 'referral', 'recommendation'],
+    new: ['first time', 'new contact', 'cold', 'inbound', 'no history'],
+  },
+};
+
+function analyzeStrategicContext(context: string | undefined): ContextInsights {
+  const defaultInsights: ContextInsights = {
+    urgencyLevel: 'normal',
+    budgetStatus: 'unknown',
+    executiveSupport: 'moderate',
+    competitivePressure: 'moderate',
+    riskLevel: 'moderate',
+    relationshipStrength: 'unknown',
+    keyInsights: [],
+    scoreModifier: 0,
+  };
+
+  if (!context || context.trim().length < 10) {
+    return defaultInsights;
+  }
+
+  const lowerContext = context.toLowerCase();
+  const insights = { ...defaultInsights };
+  let modifier = 0;
+
+  // Analyze urgency
+  if (CONTEXT_SIGNALS.urgency.high.some(kw => lowerContext.includes(kw))) {
+    insights.urgencyLevel = 'high';
+    insights.keyInsights.push('High urgency detected - prioritize rapid engagement');
+    modifier += 3;
+  } else if (CONTEXT_SIGNALS.urgency.low.some(kw => lowerContext.includes(kw))) {
+    insights.urgencyLevel = 'low';
+    insights.keyInsights.push('Low urgency - opportunity for thorough discovery');
+  }
+
+  // Analyze budget
+  if (CONTEXT_SIGNALS.budget.positive.some(kw => lowerContext.includes(kw))) {
+    insights.budgetStatus = 'confirmed';
+    insights.keyInsights.push('Budget appears confirmed - reduces procurement risk');
+    modifier += 5;
+  } else if (CONTEXT_SIGNALS.budget.negative.some(kw => lowerContext.includes(kw))) {
+    insights.budgetStatus = 'constrained';
+    insights.keyInsights.push('Budget constraints noted - may need ROI justification');
+    modifier -= 5;
+  }
+
+  // Analyze executive support
+  if (CONTEXT_SIGNALS.executive.strong.some(kw => lowerContext.includes(kw))) {
+    insights.executiveSupport = 'strong';
+    insights.keyInsights.push('Executive sponsorship identified - strong buying signal');
+    modifier += 5;
+  } else if (CONTEXT_SIGNALS.executive.weak.some(kw => lowerContext.includes(kw))) {
+    insights.executiveSupport = 'weak';
+    insights.keyInsights.push('Weak executive support - may face internal approval challenges');
+    modifier -= 3;
+  }
+
+  // Analyze competitive pressure
+  if (CONTEXT_SIGNALS.competition.active.some(kw => lowerContext.includes(kw))) {
+    insights.competitivePressure = 'high';
+    insights.keyInsights.push('Active competitive evaluation - differentiation critical');
+    modifier -= 2;
+  } else if (CONTEXT_SIGNALS.competition.none.some(kw => lowerContext.includes(kw))) {
+    insights.competitivePressure = 'low';
+    insights.keyInsights.push('Limited competition - favorable positioning');
+    modifier += 3;
+  }
+
+  // Analyze risk signals
+  if (CONTEXT_SIGNALS.risk.high.some(kw => lowerContext.includes(kw))) {
+    insights.riskLevel = 'high';
+    insights.keyInsights.push('Risk factors mentioned - address concerns proactively');
+    modifier -= 3;
+  } else if (CONTEXT_SIGNALS.risk.low.some(kw => lowerContext.includes(kw))) {
+    insights.riskLevel = 'low';
+    insights.keyInsights.push('Positive sentiment detected - customer appears engaged');
+    modifier += 2;
+  }
+
+  // Analyze relationship
+  if (CONTEXT_SIGNALS.relationship.strong.some(kw => lowerContext.includes(kw))) {
+    insights.relationshipStrength = 'strong';
+    insights.keyInsights.push('Existing relationship or referral - leverage trust');
+    modifier += 3;
+  } else if (CONTEXT_SIGNALS.relationship.new.some(kw => lowerContext.includes(kw))) {
+    insights.relationshipStrength = 'new';
+    insights.keyInsights.push('New relationship - invest in trust building');
+  }
+
+  // Check context length and depth
+  const wordCount = context.split(/\s+/).length;
+  if (wordCount > 50) {
+    insights.keyInsights.push('Detailed context provided - enables informed decision');
+    modifier += 2;
+  }
+
+  insights.scoreModifier = modifier;
+  return insights;
+}
 
 function scoreARR(arr: number): { score: number; maxScore: number; reasoning: string } {
   let score = 0;
@@ -213,6 +336,9 @@ export async function analyzeOpportunity(input: OpportunityInput): Promise<Analy
   // Simulate processing time
   await new Promise(resolve => setTimeout(resolve, 1500));
 
+  // Analyze strategic context
+  const contextInsights = analyzeStrategicContext(input.strategicContext);
+
   // Calculate individual scores
   const arrScore = scoreARR(input.arr);
   const complexityScore = scoreTechnicalComplexity(input.technicalComplexity);
@@ -229,23 +355,28 @@ export async function analyzeOpportunity(input: OpportunityInput): Promise<Analy
     { category: 'Strategy Alignment', ...strategyScore, weight: SCORING_WEIGHTS.strategyAlignment },
   ];
 
-  // Calculate weighted total score
-  const totalScore = Math.round(
-    scoringBreakdown.reduce((sum, item) => sum + (item.score * item.weight), 0)
-  );
+  // Calculate weighted total score with context modifier
+  const baseScore = scoringBreakdown.reduce((sum, item) => sum + (item.score * item.weight), 0);
+  const totalScore = Math.round(Math.min(100, Math.max(0, baseScore + contextInsights.scoreModifier)));
 
   // Identify gaps and assumptions
   const gaps = identifyGaps(input);
   const assumptions = generateAssumptions(input);
 
-  // Generate reasoning points
-  const reasoningPoints = generateReasoningPoints(input, scoringBreakdown);
+  // Generate reasoning points - include context insights
+  const reasoningPoints = [
+    ...generateReasoningPoints(input, scoringBreakdown),
+    ...contextInsights.keyInsights,
+  ];
 
-  // Determine recommendation
+  // Determine recommendation (based on adjusted score)
   const recommendation = determineRecommendation(totalScore);
 
-  // Calculate confidence
-  const confidenceScore = calculateConfidence(input, gaps);
+  // Calculate confidence - boost if context provided
+  let confidenceScore = calculateConfidence(input, gaps);
+  if (contextInsights.keyInsights.length > 0) {
+    confidenceScore = Math.min(100, confidenceScore + 10); // Boost confidence when context is analyzed
+  }
 
   // Determine if can proceed
   const canProceed = recommendation !== 'decline' && gaps.length <= 3;
@@ -259,5 +390,6 @@ export async function analyzeOpportunity(input: OpportunityInput): Promise<Analy
     assumptions,
     gaps,
     canProceed,
+    contextInsights: contextInsights.keyInsights.length > 0 ? contextInsights : undefined,
   };
 }

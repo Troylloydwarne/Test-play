@@ -8,6 +8,13 @@ import {
   Target,
   Sparkles,
   ArrowRight,
+  Brain,
+  Clock,
+  DollarSign,
+  Users,
+  Swords,
+  ShieldAlert,
+  Handshake,
 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { AnalysisResult } from '@/types/opportunity';
@@ -144,6 +151,113 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
           ))}
         </div>
       </div>
+
+      {/* Context Insights */}
+      {result.contextInsights && result.contextInsights.keyInsights.length > 0 && (
+        <div className="bento-card border-interactive/20 bg-interactive/5">
+          <div className="flex items-center gap-2 mb-4">
+            <Brain className="w-4 h-4 text-interactive" />
+            <h3 className="text-sm font-semibold text-foreground">Context Analysis</h3>
+            {result.contextInsights.scoreModifier !== 0 && (
+              <span className={cn(
+                "text-[10px] px-1.5 py-0.5 rounded font-medium",
+                result.contextInsights.scoreModifier > 0
+                  ? "bg-success/10 text-success"
+                  : "bg-destructive/10 text-destructive"
+              )}>
+                {result.contextInsights.scoreModifier > 0 ? '+' : ''}{result.contextInsights.scoreModifier} pts
+              </span>
+            )}
+          </div>
+
+          {/* Signal Indicators */}
+          <div className="grid grid-cols-3 gap-3 mb-4">
+            <div className="flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+              <div>
+                <p className="text-[10px] text-muted-foreground">Urgency</p>
+                <p className={cn("text-xs font-medium", {
+                  "text-destructive": result.contextInsights.urgencyLevel === 'high',
+                  "text-foreground": result.contextInsights.urgencyLevel === 'normal',
+                  "text-muted-foreground": result.contextInsights.urgencyLevel === 'low',
+                })}>
+                  {result.contextInsights.urgencyLevel.charAt(0).toUpperCase() + result.contextInsights.urgencyLevel.slice(1)}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <DollarSign className="w-3.5 h-3.5 text-muted-foreground" />
+              <div>
+                <p className="text-[10px] text-muted-foreground">Budget</p>
+                <p className={cn("text-xs font-medium", {
+                  "text-success": result.contextInsights.budgetStatus === 'confirmed',
+                  "text-foreground": result.contextInsights.budgetStatus === 'unknown',
+                  "text-destructive": result.contextInsights.budgetStatus === 'constrained',
+                })}>
+                  {result.contextInsights.budgetStatus.charAt(0).toUpperCase() + result.contextInsights.budgetStatus.slice(1)}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Users className="w-3.5 h-3.5 text-muted-foreground" />
+              <div>
+                <p className="text-[10px] text-muted-foreground">Exec Support</p>
+                <p className={cn("text-xs font-medium", {
+                  "text-success": result.contextInsights.executiveSupport === 'strong',
+                  "text-foreground": result.contextInsights.executiveSupport === 'moderate',
+                  "text-warning": result.contextInsights.executiveSupport === 'weak',
+                })}>
+                  {result.contextInsights.executiveSupport.charAt(0).toUpperCase() + result.contextInsights.executiveSupport.slice(1)}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Swords className="w-3.5 h-3.5 text-muted-foreground" />
+              <div>
+                <p className="text-[10px] text-muted-foreground">Competition</p>
+                <p className={cn("text-xs font-medium", {
+                  "text-destructive": result.contextInsights.competitivePressure === 'high',
+                  "text-foreground": result.contextInsights.competitivePressure === 'moderate',
+                  "text-success": result.contextInsights.competitivePressure === 'low',
+                })}>
+                  {result.contextInsights.competitivePressure.charAt(0).toUpperCase() + result.contextInsights.competitivePressure.slice(1)}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="w-3.5 h-3.5 text-muted-foreground" />
+              <div>
+                <p className="text-[10px] text-muted-foreground">Risk Level</p>
+                <p className={cn("text-xs font-medium", {
+                  "text-destructive": result.contextInsights.riskLevel === 'high',
+                  "text-foreground": result.contextInsights.riskLevel === 'moderate',
+                  "text-success": result.contextInsights.riskLevel === 'low',
+                })}>
+                  {result.contextInsights.riskLevel.charAt(0).toUpperCase() + result.contextInsights.riskLevel.slice(1)}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Handshake className="w-3.5 h-3.5 text-muted-foreground" />
+              <div>
+                <p className="text-[10px] text-muted-foreground">Relationship</p>
+                <p className={cn("text-xs font-medium", {
+                  "text-success": result.contextInsights.relationshipStrength === 'strong',
+                  "text-foreground": result.contextInsights.relationshipStrength === 'unknown',
+                  "text-muted-foreground": result.contextInsights.relationshipStrength === 'new',
+                })}>
+                  {result.contextInsights.relationshipStrength.charAt(0).toUpperCase() + result.contextInsights.relationshipStrength.slice(1)}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* AI Summary & Next Steps */}
       {(result.aiSummary || result.nextSteps) && (

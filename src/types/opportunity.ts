@@ -60,6 +60,17 @@ export interface ScoringBreakdown {
   reasoning: string;
 }
 
+export interface ContextInsights {
+  urgencyLevel: 'high' | 'normal' | 'low';
+  budgetStatus: 'confirmed' | 'unknown' | 'constrained';
+  executiveSupport: 'strong' | 'moderate' | 'weak';
+  competitivePressure: 'high' | 'moderate' | 'low';
+  riskLevel: 'high' | 'moderate' | 'low';
+  relationshipStrength: 'strong' | 'new' | 'unknown';
+  keyInsights: string[];
+  scoreModifier: number;
+}
+
 export interface AnalysisResult {
   recommendation: 'approve' | 'review' | 'decline';
   totalScore: number;
@@ -71,6 +82,7 @@ export interface AnalysisResult {
   canProceed: boolean;
   aiSummary?: string;
   nextSteps?: string[];
+  contextInsights?: ContextInsights;
 }
 
 export interface SavedAnalysis {
