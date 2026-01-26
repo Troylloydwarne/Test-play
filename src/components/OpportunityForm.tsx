@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Play, Plus, X } from 'lucide-react';
+import { Play, Plus, X, HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,6 +12,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import {
   OpportunityInput,
   OpportunityType,
@@ -27,6 +33,66 @@ import { formatCurrency } from '@/lib/utils';
 interface OpportunityFormProps {
   onAnalyze: (input: OpportunityInput) => void;
   isLoading: boolean;
+}
+
+// Field guidance tooltips
+const fieldGuidance = {
+  opportunityType: `• New Business: First-time customer, no existing relationship
+• Expansion: Existing customer adding products/seats
+• Renewal: Contract renewal for existing customer
+• Migration: Moving from competitor or legacy system`,
+  strategy: `• Land: Initial deal to establish foothold
+• Expand: Grow within existing account
+• Retain: Prevent churn, maintain relationship
+• Win Back: Re-engage churned customer`,
+  customer: `Enter the company name as it appears in your CRM. This helps track history and identify patterns across opportunities.`,
+  region: `Select the primary region for delivery and support. This affects partner availability and resource allocation.`,
+  arr: `Annual Recurring Revenue - the yearly contract value.
+Consider:
+• Include all recurring components
+• Exclude one-time fees
+• Use expected value, not best-case`,
+  complexity: `Assess technical implementation difficulty:
+• Low: Standard config, minimal customization
+• Medium: Some integration, moderate customization
+• High: Complex integrations, significant dev work
+• Very High: Multi-system, enterprise-wide change`,
+  clarity: `How well-defined are the customer's requirements?
+• Very Clear: Detailed specs, defined success criteria
+• Clear: Good understanding, minor gaps
+• Partial: General direction, needs discovery
+• Unclear: Vague needs, significant scoping required`,
+  growth: `Evaluate the account's expansion potential:
+• Exceptional: Large org, multiple use cases, strong exec sponsor
+• High: Clear expansion path, growing company
+• Moderate: Some growth opportunity, stable business
+• Limited: Small org or saturated use case`,
+  url: `Link to the opportunity in Salesforce, HubSpot, or your CRM. Enables quick reference and verification.`,
+  closeDate: `When do you expect the deal to close? This helps prioritize partner resources and capacity planning.`,
+  competitors: `Who else is the customer evaluating? Include direct competitors and alternative approaches (e.g., "build in-house").`,
+  context: `Add any relevant background:
+• Why is the customer looking now?
+• Key stakeholders and their priorities
+• Budget constraints or timeline pressures
+• Previous interactions or history`,
+};
+
+function FieldLabel({ label, tooltip, optional = false }: { label: string; tooltip: string; optional?: boolean }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <Label className="text-xs">
+        {label}{optional && ' (optional)'}
+      </Label>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <HelpCircle className="w-3.5 h-3.5 text-muted-foreground hover:text-foreground cursor-help" />
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-[280px] text-xs whitespace-pre-line">
+          {tooltip}
+        </TooltipContent>
+      </Tooltip>
+    </div>
+  );
 }
 
 const opportunityTypes: { value: OpportunityType; label: string }[] = [
@@ -200,11 +266,12 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
   };
 
   return (
+    <TooltipProvider delayDuration={200}>
     <form onSubmit={handleSubmit} className="space-y-5">
       {/* Row 1: Opportunity Type & Strategy */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label className="text-xs">Opportunity Type</Label>
+          <FieldLabel label="Opportunity Type" tooltip={fieldGuidance.opportunityType} />
           <Select
             value={formData.opportunityType}
             onValueChange={(value: OpportunityType) =>
@@ -225,7 +292,7 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">Strategy</Label>
+          <FieldLabel label="Strategy" tooltip={fieldGuidance.strategy} />
           <Select
             value={formData.strategyType}
             onValueChange={(value: StrategyType) =>
@@ -249,7 +316,7 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
       {/* Row 2: Customer & Region */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label className="text-xs">Customer Account (optional)</Label>
+          <FieldLabel label="Customer Account" tooltip={fieldGuidance.customer} optional />
           <Input
             value={formData.customerAccountName || ''}
             onChange={e =>
@@ -261,7 +328,7 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">Region (optional)</Label>
+          <FieldLabel label="Region" tooltip={fieldGuidance.region} optional />
           <Select
             value={formData.region || ''}
             onValueChange={(value: Region) =>
@@ -285,7 +352,7 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
       {/* ARR Slider */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <Label className="text-xs">Annual Recurring Revenue (ARR)</Label>
+          <FieldLabel label="Annual Recurring Revenue (ARR)" tooltip={fieldGuidance.arr} />
           <div className="flex items-center gap-2">
             <Select
               value={formData.arrCurrency}
@@ -332,7 +399,7 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
       {/* Row 3: Complexity, Clarity, Growth */}
       <div className="grid grid-cols-3 gap-3">
         <div className="space-y-1.5">
-          <Label className="text-xs">Complexity</Label>
+          <FieldLabel label="Complexity" tooltip={fieldGuidance.complexity} />
           <Select
             value={formData.technicalComplexity}
             onValueChange={(value: TechnicalComplexity) =>
@@ -353,7 +420,7 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">Use Case Clarity</Label>
+          <FieldLabel label="Use Case Clarity" tooltip={fieldGuidance.clarity} />
           <Select
             value={formData.useCaseClarity}
             onValueChange={(value: UseCaseClarity) =>
@@ -374,7 +441,7 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">Growth Potential</Label>
+          <FieldLabel label="Growth Potential" tooltip={fieldGuidance.growth} />
           <Select
             value={formData.growthPotential}
             onValueChange={(value: GrowthPotential) =>
@@ -398,7 +465,7 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
       {/* Optional Fields */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label className="text-xs">Opportunity URL (optional)</Label>
+          <FieldLabel label="Opportunity URL" tooltip={fieldGuidance.url} optional />
           <Input
             type="url"
             value={formData.opportunityUrl || ''}
@@ -417,7 +484,7 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs">Est. Close Date (optional)</Label>
+          <FieldLabel label="Est. Close Date" tooltip={fieldGuidance.closeDate} optional />
           <Input
             type="date"
             value={formData.estimatedCloseDate || ''}
@@ -437,7 +504,7 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
 
       {/* Competitors */}
       <div className="space-y-1.5">
-        <Label className="text-xs">Competitors (optional)</Label>
+        <FieldLabel label="Competitors" tooltip={fieldGuidance.competitors} optional />
         <div className="flex gap-2">
           <Input
             value={competitor}
@@ -484,7 +551,7 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
 
       {/* Strategic Context */}
       <div className="space-y-1.5">
-        <Label className="text-xs">Strategic Context (optional)</Label>
+        <FieldLabel label="Strategic Context" tooltip={fieldGuidance.context} optional />
         <Textarea
           value={formData.strategicContext || ''}
           onChange={e =>
@@ -514,5 +581,6 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
         )}
       </Button>
     </form>
+    </TooltipProvider>
   );
 }
