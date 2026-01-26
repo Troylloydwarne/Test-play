@@ -87,7 +87,12 @@ function FieldLabel({ label, tooltip, optional = false }: { label: string; toolt
         <TooltipTrigger asChild>
           <HelpCircle className="w-3.5 h-3.5 text-muted-foreground hover:text-foreground cursor-help" />
         </TooltipTrigger>
-        <TooltipContent side="top" className="max-w-[280px] text-xs whitespace-pre-line">
+        <TooltipContent
+          side="right"
+          align="start"
+          sideOffset={8}
+          className="max-w-[250px] text-xs whitespace-pre-line z-50"
+        >
           {tooltip}
         </TooltipContent>
       </Tooltip>
