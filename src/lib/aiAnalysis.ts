@@ -337,17 +337,10 @@ async function fetchAISummary(
   analysis: Omit<AnalysisResult, 'aiSummary' | 'nextSteps'>
 ): Promise<{ summary: string; nextSteps: string[] } | null> {
   try {
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    if (!supabaseUrl) {
-      console.warn('Supabase URL not configured, skipping AI summary');
-      return null;
-    }
-
-    const response = await fetch(`${supabaseUrl}/functions/v1/generate-summary`, {
+    const response = await fetch('/api/generate-summary', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
       },
       body: JSON.stringify({ input, analysis }),
     });
