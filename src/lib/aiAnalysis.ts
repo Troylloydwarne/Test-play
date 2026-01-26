@@ -332,6 +332,42 @@ function calculateConfidence(input: OpportunityInput, gaps: string[]): number {
   return Math.max(confidence, 30);
 }
 
+async function fetchAISummary(
+  input: OpportunityInput,
+  analysis: Omit<AnalysisResult, 'aiSummary' | 'nextSteps'>
+): Promise<{ summary: string; nextSteps: string[] } | null> {
+  try {
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    if (!supabaseUrl) {
+      console.warn('Supabase URL not configured, skipping AI summary');
+      return null;
+    }
+
+    const response = await fetch(`${supabaseUrl}/functions/v1/generate-summary`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+      },
+      body: JSON.stringify({ input, analysis }),
+    });
+
+    if (!response.ok) {
+      console.warn('AI summary request failed:', response.status);
+      return null;
+    }
+
+    const data = await response.json();
+    return {
+      summary: data.summary,
+      nextSteps: data.nextSteps,
+    };
+  } catch (error) {
+    console.warn('Failed to fetch AI summary:', error);
+    return null;
+  }
+}
+
 export async function analyzeOpportunity(input: OpportunityInput): Promise<AnalysisResult> {
   // Simulate processing time
   await new Promise(resolve => setTimeout(resolve, 1500));
@@ -381,7 +417,8 @@ export async function analyzeOpportunity(input: OpportunityInput): Promise<Analy
   // Determine if can proceed
   const canProceed = recommendation !== 'decline' && gaps.length <= 3;
 
-  return {
+  // Build initial result
+  const baseResult = {
     recommendation,
     totalScore,
     confidenceScore,
@@ -391,5 +428,14 @@ export async function analyzeOpportunity(input: OpportunityInput): Promise<Analy
     gaps,
     canProceed,
     contextInsights: contextInsights.keyInsights.length > 0 ? contextInsights : undefined,
+  };
+
+  // Fetch AI-generated summary and next steps
+  const aiResult = await fetchAISummary(input, baseResult);
+
+  return {
+    ...baseResult,
+    aiSummary: aiResult?.summary,
+    nextSteps: aiResult?.nextSteps,
   };
 }
