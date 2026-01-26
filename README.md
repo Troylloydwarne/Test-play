@@ -1,4 +1,4 @@
-# Partner Routing Engine
+# Partner Decision Tree
 
 An intelligent opportunity analysis dashboard that uses AI-powered scoring to evaluate and route partner opportunities. Built with React, TypeScript, Tailwind CSS, and Supabase.
 

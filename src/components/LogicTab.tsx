@@ -111,7 +111,7 @@ export function LogicTab() {
           </div>
         </div>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          The Partner Routing Engine uses a weighted scoring system to evaluate opportunities
+          The Partner Decision Tree uses a weighted scoring system to evaluate opportunities
           across five key dimensions. Each dimension contributes to a total score that
           determines the routing recommendation.
         </p>
