@@ -80,6 +80,31 @@ const growthLevels: { value: GrowthPotential; label: string }[] = [
   { value: 'exceptional', label: 'Exceptional' },
 ];
 
+interface ValidationErrors {
+  arr?: string;
+  opportunityUrl?: string;
+  estimatedCloseDate?: string;
+  competitor?: string;
+}
+
+const MIN_ARR = 1000;
+
+function isValidUrl(urlString: string): boolean {
+  try {
+    new URL(urlString);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isFutureDate(dateString: string): boolean {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const inputDate = new Date(dateString);
+  return inputDate >= today;
+}
+
 export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) {
   const [formData, setFormData] = useState<Partial<OpportunityInput>>({
     opportunityType: 'new_business',
@@ -91,6 +116,29 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
     growthPotential: 'moderate',
   });
   const [competitor, setCompetitor] = useState('');
+  const [errors, setErrors] = useState<ValidationErrors>({});
+
+  const validateForm = (): boolean => {
+    const newErrors: ValidationErrors = {};
+
+    // Validate ARR
+    if (!formData.arr || formData.arr < MIN_ARR) {
+      newErrors.arr = `ARR must be at least ${formatCurrency(MIN_ARR, formData.arrCurrency)}`;
+    }
+
+    // Validate URL if provided
+    if (formData.opportunityUrl && !isValidUrl(formData.opportunityUrl)) {
+      newErrors.opportunityUrl = 'Please enter a valid URL (e.g., https://example.com)';
+    }
+
+    // Validate date if provided
+    if (formData.estimatedCloseDate && !isFutureDate(formData.estimatedCloseDate)) {
+      newErrors.estimatedCloseDate = 'Close date must be today or in the future';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,6 +146,10 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
     if (!formData.opportunityType || !formData.strategyType || !formData.arr ||
         !formData.arrCurrency || !formData.technicalComplexity ||
         !formData.useCaseClarity || !formData.growthPotential) {
+      return;
+    }
+
+    if (!validateForm()) {
       return;
     }
 
@@ -119,13 +171,25 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
   };
 
   const addCompetitor = () => {
-    if (competitor.trim()) {
-      setFormData(prev => ({
-        ...prev,
-        competitors: [...(prev.competitors || []), competitor.trim()],
-      }));
-      setCompetitor('');
+    const trimmed = competitor.trim();
+    if (!trimmed) return;
+
+    // Check for duplicates (case-insensitive)
+    const isDuplicate = (formData.competitors || []).some(
+      c => c.toLowerCase() === trimmed.toLowerCase()
+    );
+
+    if (isDuplicate) {
+      setErrors(prev => ({ ...prev, competitor: 'This competitor is already added' }));
+      return;
     }
+
+    setErrors(prev => ({ ...prev, competitor: undefined }));
+    setFormData(prev => ({
+      ...prev,
+      competitors: [...(prev.competitors || []), trimmed],
+    }));
+    setCompetitor('');
   };
 
   const removeCompetitor = (index: number) => {
@@ -260,6 +324,9 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
           <span>$750K</span>
           <span>$1M+</span>
         </div>
+        {errors.arr && (
+          <p className="text-xs text-destructive mt-1">{errors.arr}</p>
+        )}
       </div>
 
       {/* Row 3: Complexity, Clarity, Growth */}
@@ -335,12 +402,18 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
           <Input
             type="url"
             value={formData.opportunityUrl || ''}
-            onChange={e =>
-              setFormData(prev => ({ ...prev, opportunityUrl: e.target.value }))
-            }
+            onChange={e => {
+              setFormData(prev => ({ ...prev, opportunityUrl: e.target.value }));
+              if (errors.opportunityUrl) {
+                setErrors(prev => ({ ...prev, opportunityUrl: undefined }));
+              }
+            }}
             placeholder="https://..."
-            className="h-9 text-xs"
+            className={`h-9 text-xs ${errors.opportunityUrl ? 'border-destructive' : ''}`}
           />
+          {errors.opportunityUrl && (
+            <p className="text-xs text-destructive">{errors.opportunityUrl}</p>
+          )}
         </div>
 
         <div className="space-y-1.5">
@@ -348,11 +421,17 @@ export function OpportunityForm({ onAnalyze, isLoading }: OpportunityFormProps) 
           <Input
             type="date"
             value={formData.estimatedCloseDate || ''}
-            onChange={e =>
-              setFormData(prev => ({ ...prev, estimatedCloseDate: e.target.value }))
-            }
-            className="h-9 text-xs"
+            onChange={e => {
+              setFormData(prev => ({ ...prev, estimatedCloseDate: e.target.value }));
+              if (errors.estimatedCloseDate) {
+                setErrors(prev => ({ ...prev, estimatedCloseDate: undefined }));
+              }
+            }}
+            className={`h-9 text-xs ${errors.estimatedCloseDate ? 'border-destructive' : ''}`}
           />
+          {errors.estimatedCloseDate && (
+            <p className="text-xs text-destructive">{errors.estimatedCloseDate}</p>
+          )}
         </div>
       </div>
 
