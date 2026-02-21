@@ -15,8 +15,10 @@ import {
   Swords,
   ShieldAlert,
   Handshake,
+  Printer,
 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
+import { Button } from '@/components/ui/button';
 import { AnalysisResult } from '@/types/opportunity';
 import { cn, getRecommendationColor } from '@/lib/utils';
 
@@ -115,7 +117,18 @@ export function AnalysisResults({ result }: AnalysisResultsProps) {
                 : 'Additional review recommended before proceeding'}
             </p>
           </div>
-          <RecommendationBadge recommendation={result.recommendation} />
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.print()}
+              className="flex items-center gap-1.5 text-xs print:hidden"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              Print
+            </Button>
+            <RecommendationBadge recommendation={result.recommendation} />
+          </div>
         </div>
 
         {/* Scores */}

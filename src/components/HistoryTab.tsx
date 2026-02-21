@@ -1,6 +1,63 @@
-import { Clock, CheckCircle2, XCircle, AlertTriangle, ExternalLink } from 'lucide-react';
+import { Clock, CheckCircle2, XCircle, AlertTriangle, ExternalLink, Download } from 'lucide-react';
 import { SavedAnalysis } from '@/types/opportunity';
 import { formatCurrency, formatDate, cn, getRecommendationColor } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+
+function exportToCSV(analyses: SavedAnalysis[]) {
+  const headers = [
+    'Date',
+    'Customer',
+    'Opportunity Type',
+    'Strategy',
+    'Region',
+    'ARR',
+    'Currency',
+    'Technical Complexity',
+    'Use Case Clarity',
+    'Growth Potential',
+    'Recommendation',
+    'Total Score',
+    'Confidence Score',
+    'Can Proceed',
+    'Competitors',
+    'Opportunity URL',
+  ];
+
+  const escape = (value: string | number | boolean | null | undefined) => {
+    const str = value == null ? '' : String(value);
+    return str.includes(',') || str.includes('"') || str.includes('\n')
+      ? `"${str.replace(/"/g, '""')}"`
+      : str;
+  };
+
+  const rows = analyses.map(a => [
+    escape(formatDate(a.created_at)),
+    escape(a.customer_account_name),
+    escape(a.opportunity_type.replace(/_/g, ' ')),
+    escape(a.strategy_type.replace(/_/g, ' ')),
+    escape(a.region?.replace(/_/g, ' ') ?? ''),
+    escape(a.arr),
+    escape(a.arr_currency),
+    escape(a.technical_complexity.replace(/_/g, ' ')),
+    escape(a.use_case_clarity.replace(/_/g, ' ')),
+    escape(a.growth_potential),
+    escape(a.recommendation),
+    escape(a.total_score),
+    escape(a.confidence_score),
+    escape(a.can_proceed),
+    escape(a.competitors?.join('; ') ?? ''),
+    escape(a.opportunity_url),
+  ].join(','));
+
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `partner-analyses-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 interface HistoryTabProps {
   analyses: SavedAnalysis[];
@@ -93,6 +150,15 @@ export function HistoryTab({ analyses, isLoading }: HistoryTabProps) {
             {analyses.length} {analyses.length === 1 ? 'analysis' : 'analyses'} recorded
           </p>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => exportToCSV(analyses)}
+          className="flex items-center gap-1.5 text-xs"
+        >
+          <Download className="w-3.5 h-3.5" />
+          Export CSV
+        </Button>
       </div>
 
       {analyses.map((analysis) => (
